@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Health Department</title>
+<meta name="claude:search" content="A personal fitness and food tracker for a phone. Log calories and macros by barcode, nutrition label photo, weight in grams or an AI estimate for restaurant meals; run lifting sessions with a workout clock, rest timer and previous sets; see training on a calendar heatmap; and keep body numbers from a ring or health app. Plan workouts and meals for the week, save meals with their macros, and get a grocery list sorted by store with logos. A 3D marble statue shows trained muscles and performs each exercise. Similar to a calorie counter, meal planner and gym log in one.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e2023">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Health Dept">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="app.css">
+<link rel="preload" href="fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/util.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/data.js">
+<link rel="modulepreload" href="js/food.js">
+<link rel="modulepreload" href="js/charts.js">
+<link rel="modulepreload" href="js/meals.js">
+<link rel="modulepreload" href="js/kitchen.js">
+<link rel="modulepreload" href="js/pantry.js">
+<link rel="modulepreload" href="js/lists.js">
+<link rel="modulepreload" href="js/plan.js">
+<link rel="modulepreload" href="js/lift.js">
+<link rel="modulepreload" href="js/body.js">
+<link rel="modulepreload" href="js/orb.js">
+<link rel="modulepreload" href="js/figure.js">
+<link rel="modulepreload" href="js/rig.js">
+<link rel="modulepreload" href="js/settings.js">
+<link rel="modulepreload" href="js/zoo.js">
+<link rel="modulepreload" href="js/beast.js">
+<link rel="modulepreload" href="js/goals.js">
+<link rel="modulepreload" href="js/daily.js">
+<link rel="modulepreload" href="js/sync.js">
+<link rel="modulepreload" href="js/photo.js">
+<link rel="modulepreload" href="js/scan.js">
+<link rel="modulepreload" href="js/ai.js">
+</head>
+<body>
+<div id="boot"><h1>Health Department</h1><p class="soft">Opening your log</p></div>
+<main id="view"></main>
+<button id="mini" data-act="wo-open" hidden><b></b><span></span></button>
+<nav id="nav" aria-label="Sections"><div class="tabbar">
+<button data-act="tab" data-t="today"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Today</button>
+<button data-act="tab" data-t="food"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16a8 8 0 0 1-16 0zM8 20h8M9 7c0-1.500 1-1.500 1-3M14 7c0-1.500 1-1.500 1-3"/></svg>Food</button>
+<button data-act="tab" data-t="lift"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Lift</button>
+<button data-act="tab" data-t="body"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 13 3-9 1.500 2H21"/></svg>Body</button>
+</div><button class="plus" data-act="plus" aria-label="Add"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></nav>
+<section id="workout" aria-label="Workout" hidden></section>
+<div id="toast" popover="manual" role="status"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
