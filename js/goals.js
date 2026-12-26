@@ -29,6 +29,8 @@ export function solve(b, real = measured()) {
   const gw = toKg(num(b.goalW)), low = gw && gw / (cm / 100) ** 2 < 18.5, days = gw && !low && Math.abs(week) > .02 && (gw - w) * week > 0 ? (gw - w) / week * 7 : 0;
   return { w, bmr, lean, formula, logs, tdee, held, kcal, pp, cp, fp, p: r0(kcal * pp / 400), c: r0(kcal * cp / 400), f: r0(kcal * fp / 900), week, gw, low, days, real };
 }
+/** Resting burn and maintenance calories, or null until the calculator knows you. */
+export function base() { const b = draft(); if (!b.w) b.w = weightTrend().at(-1)?.v; const s = solve(b); return s.need || s.young ? null : { bmr: s.bmr, tdee: s.tdee }; }
 const pace = p => p <= -23 ? 'Hard cut. Keep it under 6 weeks.' : p <= -13 ? 'Steady cut' : p < 0 ? 'Slow cut' : p === 0 ? 'Maintain' : p <= 10 ? 'Lean bulk' : 'Fast bulk';
 const PRESETS = [['Suggested', null, null], ['High protein', 40, 35], ['Balanced', 30, 40], ['Lower carb', 40, 20]];
 

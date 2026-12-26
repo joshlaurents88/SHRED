@@ -8,6 +8,7 @@ import { moveOf, ALSO, LIKE } from './rig.js';
 import { ZOO, DOES, STILL, animalOf, face } from './zoo.js';
 import { beast, beastGo, hasBeast } from './beast.js';
 import { bottles } from './daily.js';
+import { energy, netWord, hm } from './ring.js';
 import { render, state, go, figure } from './main.js';
 
 export const allEx = () => { const own = get('exercises', []); for (const e of own) LIKE[e.id] = e.like; return [...EXERCISES, ...own]; };
@@ -116,13 +117,13 @@ function tipRow(sel, p, tip) {
 const podIcon = () => html`<svg class="podi" viewBox="0 0 44 52" aria-hidden="true"><rect x="8" y="3" width="28" height="44" rx="14" class="t"/><path d="M8 21h28v12a14 14 0 0 1-28 0z" class="l"/><circle cx="17" cy="28" r="2"/><circle cx="25" cy="34" r="2.600"/><circle cx="26" cy="25" r="1.500"/><path d="M5 48h34" class="b"/></svg>`;
 /** Rest day: he floats in a recovery tank while the muscles from the last three days glow. */
 function tank(sel) {
-  const h = [0, -1].map(n => health(addDays(sel, n))), sl = h.find(x => x.sleepH)?.sleepH, rd = h.find(x => x.ready)?.ready, worn = Object.keys(recent3(sel)).slice(0, 3);
+  const h = [0, -1].map(n => health(addDays(sel, n))), sl = h.find(x => x.sleepH)?.sleepH, worn = Object.keys(recent3(sel)).slice(0, 3);
   seen = 'rest'; return html`<div class="arena pod-rest"><i class="glow"></i>
     <div class="tank" aria-hidden="true"><i class="cap"></i><div class="tube"><i class="liquid"></i><div class="bob"><div class="fig" id="plan-fig" data-front="1"></div>
       <svg class="mask" viewBox="0 0 60 90"><path class="hose" d="M34 17c16 3 21 18 15 34s-3 26 3 39"/><path class="hose" d="M25 17C9 20 5 36 10 50s2 26-4 40"/><path class="strap" d="M19 9c7 4 16 4 23 0"/><path class="cup" d="M22 9c5-3 11-3 16 0l-1 8c-3 6-11 6-14 0z"/><circle class="vent" cx="30" cy="14" r="2.600"/></svg></div>
       ${[...Array(16)].map((_, i) => html`<i class="bub" style="--x:${(i * 37 + 9) % 92}%;--s:${3 + i * 7 % 9}px;--d:${(3.2 + i * 1.7 % 3.4).toFixed(1)}s;--w:-${(i * 1.3 % 6).toFixed(1)}s"></i>`)}<i class="shine"></i></div><i class="base"><b></b><b></b><b></b></i></div>
     <header><p class="sub">${sel === dkey() ? 'Today' : dfmt(sel, { weekday: 'long' })}</p><h2>Rest day</h2><p class="kind">Recovery tank</p></header>
-    <ul class="vitals">${sl ? html`<li><b>${r1(sl)}<small>h</small></b><span>last sleep</span></li>` : ''}${rd ? html`<li><b>${r0(rd)}</b><span>readiness</span></li>` : ''}${worn.length ? html`<li class="w"><span>Repairing</span><strong>${worn.join(', ')}</strong></li>` : ''}<li class="w"><span>Next up</span><strong>${nextPlan(sel)}</strong></li></ul></div>`;
+    <ul class="vitals">${sl ? html`<li><b>${r1(sl)}<small>h</small></b><span>last sleep</span></li>` : ''}${worn.length ? html`<li class="w"><span>Repairing</span><strong>${worn.join(', ')}</strong></li>` : ''}<li class="w"><span>Next up</span><strong>${nextPlan(sel)}</strong></li></ul></div>`;
 }
 const recent3 = k => { const d = muscleSets([1, 2, 3].flatMap(i => doneOn(addDays(k, -i))).flatMap(w => w.ex)), top = Math.max(1, ...Object.values(d)); return Object.fromEntries(Object.entries(d).sort((a, b) => b[1] - a[1]).map(([m, n]) => [m, .35 + .65 * n / top])); };
 
@@ -460,8 +461,8 @@ act({
   },
   'day-open': ({ day: k }) => {
     if (k > dkey()) { const p = planFor(k); return toast(`${dfmt(k)}: ${p ? p.name : 'rest'}`); }
-    const f = day(k), t = totals(f.items), h = health(k), w = doneOn(k);
-    sheet(dfmt(k), html`<h3>Lifting</h3>${w.length ? w.map(woRow) : ticked(k) ? html`<p class="soft">Trained. From your Strong calendar screenshot; import Strong to see the sets.</p>` : html`<p class="soft">No workout.</p>`}<h3>Food</h3>${f.items.length ? html`<p>${fmt(t.k)} kcal, ${r0(t.p)} g protein, ${r0(t.c)} g carbs, ${r0(t.f)} g fat</p>` : html`<p class="soft">Nothing logged.</p>`}${f.water || f.cre ? html`<p>${[f.water && `${bottles(f.water)} bottles of water`, f.cre && `${f.cre} g creatine`].filter(Boolean).join(', ')}</p>` : ''}${Object.keys(h).length ? html`<h3>Body</h3><p>${[h.ready && `Readiness ${h.ready}`, h.sleepH && `${r1(h.sleepH)} h sleep`, h.steps && `${fmt(h.steps)} steps`, h.weight && `${r1(h.weight)} ${settings().unit}`].filter(Boolean).join(', ')}</p>` : ''}<button class="btn glass" data-act="day-food" data-day="${k}">Open food log</button>`);
+    const f = day(k), t = totals(f.items), h = health(k), w = doneOn(k), en = energy(k);
+    sheet(dfmt(k), html`<h3>Lifting</h3>${w.length ? w.map(woRow) : ticked(k) ? html`<p class="soft">Trained. From your Strong calendar screenshot; import Strong to see the sets.</p>` : html`<p class="soft">No workout.</p>`}<h3>Food</h3>${f.items.length ? html`<p>${fmt(t.k)} kcal, ${r0(t.p)} g protein, ${r0(t.c)} g carbs, ${r0(t.f)} g fat</p>` : html`<p class="soft">Nothing logged.</p>`}${f.water || f.cre ? html`<p>${[f.water && `${bottles(f.water)} bottles of water`, f.cre && `${f.cre} g creatine`].filter(Boolean).join(', ')}</p>` : ''}${h.sleepH || h.weight || en.net !== null ? html`<h3>Body</h3><p>${[h.sleepH && `${hm(h.sleepH)} slept`, en.net !== null && `${fmt(en.burn)} kcal burned`, en.net !== null && en.fed && `${fmt(Math.abs(en.net))} kcal ${netWord(en)}`, h.weight && `${r1(h.weight)} ${settings().unit}`].filter(Boolean).join(', ')}</p>` : ''}<button class="btn glass" data-act="day-food" data-day="${k}">Open food log</button>`);
   },
   'day-food': ({ day: k }) => { closeAll(); state.day = k; go('food'); },
   'lift-menu': () => sheet('Lift', html`<div class="menu"><button data-act="split-edit">${icon('edit')} Edit split</button><button data-act="ex-browse">${icon('play')} Exercise vault</button><button data-act="wo-pick">${icon('lift')} Start a different workout</button><button data-act="strong">${icon('copy')} Import from Strong</button></div>`, { cls: 'small' }),

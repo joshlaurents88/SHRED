@@ -11,6 +11,7 @@ import { scanBarcode, lookup, searchOnline } from './scan.js';
 import { runAI, aiState } from './ai.js';
 import { savePhoto } from './photo.js';
 import { ingredient } from './kitchen.js';
+import { energyCard } from './ring.js';
 import { render, state, go } from './main.js';
 
 export const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
@@ -84,6 +85,7 @@ function logPage() {
   return html`
   <div class="daynav"><button class="round sm" data-act="day-step" data-n="-1" aria-label="Previous day">${icon('left', 18)}</button><button class="daybtn" data-act="day-today">${relDay(k)}</button><button class="round sm" data-act="day-step" data-n="1" aria-label="Next day">${icon('right', 18)}</button></div>
   ${plateCard(s, t, k)}
+  ${k <= dkey() ? energyCard(k) : ''}
   <div class="quick">${[['scan', 'scan', 'Barcode'], ['label', 'label', 'Label'], ['eatout', 'spark', 'Eating out'], ['add-food', 'search', 'Search']].map(([a, i, n]) => html`<button data-act="${a}">${icon(i)}${n}</button>`)}</div>
   <section class="card meals">${MEALS.map(m => { const it = d.items.filter(e => e.meal === m), ms = totals(it), pl = SLOTS.includes(m) && planned(k, m), next = pl?.m && !it.some(e => e.pm === pl.m.id) && pl.m; return html`<div class="meal"><header><h2 class="h">${m}</h2><span>${it.length ? fmt(ms.k) + ' kcal' : ''}</span>${it.length ? html`<button class="round sm bare" data-act="meal-menu" data-meal="${m}" aria-label="${m} options">${icon('dots', 18)}</button>` : ''}<button class="round sm" data-act="add-food" data-meal="${m}" aria-label="Add to ${m}">${icon('plus', 18)}</button></header>
     ${next ? html`<button class="nextup" data-act="slot" data-day="${k}" data-slot="${m}"><i class="${tintOf(next)}"><img src="${pic(photoOf(next))}" alt=""></i><span><b>${next.name}</b><small>Planned, ${fmt(totals(next.items).k)} kcal</small></span>${icon('right', 18)}</button>` : ''}

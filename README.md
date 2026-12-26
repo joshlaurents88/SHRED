@@ -10,7 +10,7 @@ Health Department: food, lifting and recovery tracker. Plain HTML, CSS and JavaS
 
 ## What uses AI
 
-Only Scan label, Eating out and Oura screenshot. Barcodes, search, repeats, lifts and Apple Health never do.
+Only Scan label and Eating out. Barcodes, search, repeats, lifts, sleep and calories burned never do.
 The installed app needs a Claude API key, typed in Settings. It stays on the phone and is left out of backups.
 
 ## Changing it
@@ -22,6 +22,7 @@ The installed app needs a Claude API key, typed in Settings. It stays on the pho
 - Exercise movements and cues: `js/rig.js`
 - The spinning dumbbell, bowl and moon: `js/orb.js`, with the bowl model in `vendor/bowl.js`
 - Goal planner: `js/goals.js`. Water, creatine and streaks: `js/daily.js`. Workout animals and colors: `js/zoo.js`, and the moving photos on the Lift page: `js/beast.js`
+- Hours slept, calories burned and the day's deficit: `js/ring.js`
 - Automatic Apple Health and Oura sync (Claude version only, through a Google Calendar the iPhone writes to): `js/sync.js`
 - Your own photos: `js/photo.js`. They are saved with your log and included in backups.
 - After any change run `node build-sw.mjs`, so phones pick up the new version

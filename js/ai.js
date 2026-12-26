@@ -16,7 +16,7 @@ export async function aiState() {
   return get('apikey') ? 'key' : 'nokey';
 }
 
-const N = { type: 'number' }, S = { type: 'string' }, B = { type: 'boolean' }, M = { type: ['number', 'null'] };
+const N = { type: 'number' }, S = { type: 'string' }, B = { type: 'boolean' };
 const obj = p => ({ type: 'object', properties: p, required: Object.keys(p), additionalProperties: false });
 const TASKS = {
   label: {
@@ -26,10 +26,6 @@ const TASKS = {
   meal: {
     prompt: 'Estimate nutrition for this meal as eaten. Split into 1-8 components with realistic restaurant portions, counting cooking oil, sauces and dressings. If a chain or dish has published nutrition, use it. grams = edible weight. note = the biggest uncertainty in under 12 words.',
     schema: obj({ title: S, items: { type: 'array', items: obj({ name: S, grams: N, kcal: N, protein: N, carbs: N, fat: N }) }, kcal_low: N, kcal_high: N, note: S }),
-  },
-  oura: {
-    prompt: 'Read the values shown in this health or sleep app screenshot. null for anything not shown. sleep_hours is total time asleep in decimal hours.',
-    schema: obj({ readiness: M, sleep_score: M, activity_score: M, sleep_hours: M, hrv_ms: M, resting_hr: M, steps: M }),
   },
 };
 

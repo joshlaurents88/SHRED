@@ -1,8 +1,9 @@
 // The small daily habits: water by the bottle, creatine, and the streak.
-import { html, act, icon, r1, fmt, dkey, dfmt, addDays, toast } from './util.js';
-import { day, saveDay, settings, workouts, health, waterRec } from './store.js';
+import { html, act, icon, r1, fmt, dkey, addDays, toast } from './util.js';
+import { day, saveDay, settings, workouts, waterRec } from './store.js';
 import { goalNow } from './goals.js';
-import { latest, series } from './body.js';
+import { series } from './body.js';
+import { burnPod } from './ring.js';
 import { ticked } from './lift.js';
 import { render, state } from './main.js';
 
@@ -25,12 +26,12 @@ const week = k => html`<span class="wk7">${[...Array(7)].map((_, i) => addDays(k
 
 /** Four glass widgets on Today. */
 export function pods(k) {
-  const d = day(k), t = settings(), g = goalNow(), st = latest('steps', 2), w = series('weight', 30), up = st ? st.v / 10000 : 0, cs = creStreak(k), dw = w.length > 1 ? w.at(-1).v - w[0].v : 0;
+  const d = day(k), t = settings(), g = goalNow(), w = series('weight', 30), cs = creStreak(k), dw = w.length > 1 ? w.at(-1).v - w[0].v : 0;
   return html`<div class="pods">
     <div class="pod sea"><button data-act="water-now" data-n="${t.bottle}" aria-label="Add one bottle of water, ${bottles(d.water)} of ${bottles(t.water)} so far"><h3>Water</h3><b>${bottles(d.water)}<small>of ${bottles(t.water)}</small></b><span>${d.water >= t.water ? 'Goal reached' : `${fmt(d.water)} ml so far`}</span>${bottle(d.water / (t.water || 1))}</button>${d.water ? html`<button class="less" data-act="water-now" data-n="-${t.bottle}" aria-label="Remove one bottle">${icon('minus', 15)}</button>` : ''}</div>
     <div class="pod coral"><button data-act="creatine" data-day="${k}" aria-pressed="${String(took(k))}"><h3>Creatine</h3><b>${took(k) ? html`${d.cre}<small>g taken</small>` : html`${t.cre}<small>g to take</small>`}</b><span>${cs ? `${days(cs)} in a row` : 'Tap when you take it'}</span>${tub(took(k))}${took(k) ? html`<i class="okd">${icon('check', 14)}</i>` : ''}</button></div>
     <div class="pod moss"><button data-act="targets"><h3>${g ? 'Goal' : 'Weight'}</h3><b>${g ? r1(g.left) : w.length ? r1(w.at(-1).v) : 'Set'}<small>${g ? `${t.unit} to go` : w.length ? t.unit : 'a goal'}</small></b><span>${g ? `${r1(g.now)} now, ${r1(g.to)} goal` : 'Plan your cut'}</span>${g ? html`<u class="bar"><i data-w="goal" style="width:${(g.p * 100).toFixed(0)}%"></i></u>` : ''}</button>${w.length > 1 ? html`<em>${dw > 0 ? '+' : dw < 0 ? '-' : ''}${r1(Math.abs(dw))} in 30 d</em>` : ''}</div>
-    <div class="pod sun"><button data-act="${st ? 'metric' : 'sync'}" data-f="steps"><h3>Steps</h3><b>${st ? fmt(st.v) : 'Sync'}<small>${st ? '' : 'your ring'}</small></b><span>${st ? st.k === k ? 'of 10,000' : dfmt(st.k, { weekday: 'long' }) : 'Oura or Apple Health'}</span><u class="bar"><i data-w="steps" style="width:${Math.min(100, up * 100).toFixed(0)}%"></i></u></button></div></div>`;
+    ${burnPod(k)}</div>`;
 }
 /** Water as a row of bottles. Tap one to fill up to it. */
 export function waterCard(k) {
