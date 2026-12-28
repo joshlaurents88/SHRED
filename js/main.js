@@ -9,6 +9,7 @@ import { orbs } from './orb.js';
 import { warm } from './figure.js';
 import './settings.js';
 import './daily.js';
+import './paste.js';
 import { autoSync } from './sync.js';
 
 export const state = { tab: 'today', day: dkey() };
