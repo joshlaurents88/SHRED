@@ -24,7 +24,7 @@ The installed app needs a Claude API key, typed in Settings. It stays on the pho
 - Goal planner: `js/goals.js`. Water, creatine and streaks: `js/daily.js`. Workout animals and colors: `js/zoo.js`, and the moving photos on the Lift page: `js/beast.js`
 - Hours slept, calories burned and the day's deficit: `js/ring.js`
 - Automatic Apple Health and Oura sync (Claude version only, through a Google Calendar the iPhone writes to): `js/sync.js`
-- Paste from Claude (Food page): `js/paste.js`. One line per food: `MEAL 2026-12-28 Dinner | Name | Brand | 900 cal 36p 95c 41f`. Date, meal and brand are optional.
+- Paste box (top of the Food page): `js/paste.js`. Reads plain text with calories in it, no AI. Claude's own format, one line per food: `MEAL 2026-12-28 Dinner | Name | Brand | 900 cal 36p 95c 41f`. Date, meal and brand are optional.
 - Your own photos: `js/photo.js`. They are saved with your log and included in backups.
 - After any change run `node build-sw.mjs`, so phones pick up the new version
 - Tests: `sh tests/run.sh`
