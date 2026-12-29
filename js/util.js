@@ -108,3 +108,14 @@ export function ask(title, text, yes, danger) {
     $('#ask-yes', d).onclick = () => { ok = true; d.close(); };
   });
 }
+
+export const r2 = v => Math.round(v * 100) / 100;
+/** Servings: tap for halves, or type any amount. */
+export const servRow = (v = 1, note = '') => html`<div class="step srv"><span>Servings${note ? html`<small>${note}</small>` : ''}</span><button type="button" class="round sm" data-sv="-1" aria-label="Fewer servings">${icon('minus', 16)}</button><input class="svn" type="text" inputmode="decimal" autocomplete="off" aria-label="Servings" value="${r2(v)}"><button type="button" class="round sm" data-sv="1" aria-label="More servings">${icon('plus', 16)}</button></div>`;
+/** Wires the row up. `on(v)` hears every change; the returned function sets the number without calling it. */
+export function servings(d, on) {
+  const i = $('.svn', d), step = (v, up) => up ? v < .5 ? .5 : Math.floor(v * 2 + .001) / 2 + .5 : v <= .5 ? .25 : Math.ceil(v * 2 - .001) / 2 - .5;
+  i.oninput = () => on(num(i.value)); i.onfocus = () => i.select();
+  $$('[data-sv]', d).forEach(b => b.onclick = () => { const v = Math.min(50, step(num(i.value), b.dataset.sv === '1')); i.value = r2(v); on(v); });
+  return v => { i.value = v > 0 ? r2(v) : ''; };
+}

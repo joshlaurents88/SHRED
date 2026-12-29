@@ -9,6 +9,7 @@ import { photoOf, tintOf } from './meals.js';
 import { pic } from './kitchen.js';
 import { missed, missCard, planFor, doneOn, trained, monday, split, LEVELS, muscleSets, nextPlan, zooOf, toneOf } from './lift.js';
 import { bodyRows, recovery } from './body.js';
+import { weekDue } from './goals.js';
 import { hm } from './ring.js';
 import { orbs, follow } from './orb.js';
 import { render, state } from './main.js';
@@ -53,6 +54,7 @@ export function todayPage() {
   <div class="big3" role="group" aria-label="The big three">${tile('train', 'bell', 'Train', a ? 'In progress' : done.length ? 'Done' : p ? `${plan} sets` : 'Rest day', plan ? setsDone / plan : done.length ? 1 : 0)}${tile('eat', 'bowl', 'Eat', `${fmt(Math.abs(left))} ${left < 0 ? 'over' : 'left'}`, s.k / (t.kcal || 1))}${tile('sleep', 'moon', 'Sleep', rec.last ? hm(rec.last) : 'Not logged', (rec.last || 0) / rec.goal)}</div>
   ${miss ? missCard(miss) : ''}
   ${!t.targetsSet ? html`<button class="card setup" data-act="targets"><span><b>Set your calorie and macro targets</b><small>2,400 kcal is a placeholder until you do.</small></span>${icon('right', 20)}</button>` : ''}
+  ${dueCard(weekDue())}
   ${pods(k)}
   ${weekCard()}
   <section class="card fuel"><header><h2 class="h">Fuel</h2><button class="link" data-act="tab" data-t="food">Open log</button></header><div class="fuel-row">${fuelDial(s, t)}${macroBars(s, t, true)}</div><div class="row2"><button class="btn glass" data-act="add-food">Log food</button><button class="btn glass" data-act="eatout">Eating out</button></div></section>
@@ -60,6 +62,7 @@ export function todayPage() {
   <section class="card crimson"><header><h2 class="h">Recovery</h2><button class="link" data-act="checkin">Log numbers</button></header><p>${rec.today}</p>${bodyRows(['sleepH', 'burn', 'weight'])}</section>
   <section class="card m-lifts" data-act="tab" data-t="lift"><header><h2 class="h">Last five weeks</h2><span>${wk.filter(trained).length} of ${split().length} this week</span></header><div class="mini-heat">${six.map(x => html`<i class="${x > k ? 'hf' : toneOf(x) || 'h' + LEVELS.lifts(x)}${x === k ? ' now' : ''}"></i>`)}</div></section>`;
 }
+const dueCard = d => d ? html`<button class="card setup" data-act="targets"><span><b>${fmt(d.kcal)} kcal a day this week</b><small>${Math.abs(d.diff) < 5 ? 'Same as your target now' : `${fmt(Math.abs(d.diff))} ${d.diff < 0 ? 'less' : 'more'} than your target now`}${d.hold ? ', to hold your goal weight' : `, to reach ${r1(d.to)} ${settings().unit} by ${dfmt(d.by, { month: 'short', day: 'numeric' })}`}. Tap to use it.</small></span>${icon('right', 20)}</button>` : '';
 /** Light streaks behind the hero. A still picture, so it costs nothing at rest. */
 const rays = n => html`<img class="rays" src="zoo/streak-${n}.webp" alt="">`;
 const moonLit = r => r.last ? Math.max(.12, Math.min(1, r.last / r.goal)) : .3;

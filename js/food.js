@@ -1,4 +1,4 @@
-import { html, icon, act, sheet, setBody, closeSheet, closeAll, ask, toast, $, $$, num, r0, r1, fmt, uid, dkey, addDays, relDay } from './util.js';
+import { html, icon, act, sheet, setBody, closeSheet, closeAll, ask, toast, $, $$, num, r0, r1, fmt, uid, dkey, addDays, relDay, r2, servRow, servings } from './util.js';
 import { get, set, day, saveDay, settings } from './store.js';
 import { FOODS } from './data.js';
 import { waterCard } from './daily.js';
@@ -91,7 +91,7 @@ function logPage() {
   <div class="quick">${[['scan', 'scan', 'Barcode'], ['label', 'label', 'Label'], ['eatout', 'spark', 'Eating out'], ['add-food', 'search', 'Search']].map(([a, i, n]) => html`<button data-act="${a}">${icon(i)}${n}</button>`)}</div>
   <section class="card meals">${MEALS.map(m => { const it = d.items.filter(e => e.meal === m), ms = totals(it), pl = SLOTS.includes(m) && planned(k, m), next = pl?.m && !it.some(e => e.pm === pl.m.id) && pl.m; return html`<div class="meal"><header><h2 class="h">${m}</h2><span>${it.length ? fmt(ms.k) + ' kcal' : ''}</span>${it.length ? html`<button class="round sm bare" data-act="meal-menu" data-meal="${m}" aria-label="${m} options">${icon('dots', 18)}</button>` : ''}<button class="round sm" data-act="add-food" data-meal="${m}" aria-label="Add to ${m}">${icon('plus', 18)}</button></header>
     ${next ? html`<button class="nextup" data-act="slot" data-day="${k}" data-slot="${m}"><i class="${tintOf(next)}"><img src="${pic(photoOf(next))}" alt=""></i><span><b>${next.name}</b><small>Planned, ${fmt(totals(next.items).k)} kcal</small></span>${icon('right', 18)}</button>` : ''}
-    ${it.map(e => html`<button class="item" data-act="entry" data-id="${e.id}"><span><b>${e.name}</b><small>${e.g ? `${r0(e.g)} g` : 'Quick add'}${e.brand ? ', ' + e.brand : ''}${e.est ? ', estimate' : ''}</small></span><span class="kc"><b>${fmt(e.k)}</b><small>${r0(e.p)}P ${r0(e.c)}C ${r0(e.f)}F</small></span></button>`)}</div>`; })}</section>
+    ${it.map(e => html`<button class="item" data-act="entry" data-id="${e.id}"><span><b>${e.name}</b><small>${[e.sv && e.sv !== 1 && `${r2(e.sv)} servings`, e.g ? `${r0(e.g)} g` : !(e.sv && e.sv !== 1) && 'Quick add'].filter(Boolean).join(', ')}${e.brand ? ', ' + e.brand : ''}${e.est ? ', estimate' : ''}</small></span><span class="kc"><b>${fmt(e.k)}</b><small>${r0(e.p)}P ${r0(e.c)}C ${r0(e.f)}F</small></span></button>`)}</div>`; })}</section>
   ${!d.items.length && day(addDays(k, -1)).items.length ? html`<button class="btn glass" data-act="copy-day">${icon('copy', 18)} Copy the day before</button>` : ''}
   ${waterCard(k)}
   <section class="card mini3">${[['fi', 'g'], ['su', 'g'], ['na', 'mg']].map(([n, u]) => html`<div><span>${NAMES[n]}</span><b>${fmt(s[n])}<small> ${u}</small></b></div>`)}</section>`;
@@ -99,29 +99,31 @@ function logPage() {
 
 // ---- how much did it weigh ----
 function amount(food, { entry, meal } = {}) {
-  const s = food.serv || { g: 100, label: '100 g' }, start = entry?.g || food.last || s.g || 100;
+  const s = food.serv?.g ? food.serv : { g: 100, label: '100 g' }, start = entry?.g || food.last || s.g || 100;
   const d = sheet(food.name, html`
     ${food.brand ? html`<p class="soft">${food.brand}</p>` : ''}
-    <form id="amt"><div class="big"><input id="grams" type="text" inputmode="decimal" value="${r1(start)}" aria-label="Weight" autocomplete="off"><select id="gunit" aria-label="Unit"><option value="1">grams</option><option value="28.3495">oz</option>${s.g ? html`<option value="${s.g}">${s.label} (${r0(s.g)} g)</option>` : ''}</select></div>
-    <div class="chips">${[...new Set([r0(s.g), 50, 100, 150, 200].filter(Boolean))].map(g => html`<button type="button" class="chip" data-g="${g}">${g} g</button>`)}</div>
+    <form id="amt"><div class="big"><input id="grams" type="text" inputmode="decimal" value="${r1(start)}" aria-label="Weight" autocomplete="off"><select id="gunit" aria-label="Unit"><option value="1">grams</option><option value="28.3495">oz</option></select></div>
+    ${servRow(start / s.g, `One is ${r1(s.g)} g${/^(serving|100 g)$/.test(s.label) ? '' : ` (${s.label})`}`)}
+    <div class="chips">${[50, 100, 150, 200].map(g => html`<button type="button" class="chip" data-g="${g}">${g} g</button>`)}</div>
     <div class="nut" id="nut"></div>
     <div class="seg" role="radiogroup" aria-label="Meal">${MEALS.map(m => html`<label><input type="radio" name="meal" value="${m}" checked-if="${m === (entry?.meal || meal || nowMeal()) ? 1 : 0}"><span>${m}</span></label>`)}</div>
     <button class="btn">${entry ? 'Save' : 'Add to ' + relDay(state.day).toLowerCase()}</button>
     ${entry ? html`<button type="button" class="btn red" id="amt-del">Delete</button>` : ''}
     <p class="soft tiny">Per 100 g: ${r0(food.per.k)} kcal, ${r1(food.per.p)}P ${r1(food.per.c)}C ${r1(food.per.f)}F${!entry ? html`. <button type="button" class="link" data-act="food-edit" data-id="${food.id}">Fix values</button>` : ''}</p></form>`);
   $('[checked-if="1"]', d).checked = true;
-  const inp = $('#grams', d), unit = $('#gunit', d), g = () => num(inp.value) * num(unit.value); let last = 1;
+  const inp = $('#grams', d), unit = $('#gunit', d), g = () => exact || num(inp.value) * num(unit.value); let last = 1, exact = 0, sv = entry?.sv || 0;   // sv is kept only when servings were what you set
   const show = () => { const v = scale(food.per, g()); $('#nut', d).innerHTML = html`${['k', 'p', 'c', 'f'].map(n => html`<div class="${n}"><b>${n === 'k' ? fmt(v.k) : r1(v[n])}</b><span>${NAMES[n]}</span></div>`)}`.s; };
-  inp.oninput = show;
-  unit.onchange = () => { const grams = num(inp.value) * last; last = num(unit.value); inp.value = r1(grams / last); show(); };
-  $$('[data-g]', d).forEach(b => b.onclick = () => { unit.value = '1'; last = 1; inp.value = b.dataset.g; show(); });
+  const put = servings(d, v => { sv = v; exact = v * s.g; inp.value = v > 0 ? r1(exact / num(unit.value)) : ''; show(); });
+  inp.oninput = () => { sv = 0; exact = 0; put(g() / s.g); show(); };
+  unit.onchange = () => { const grams = exact || num(inp.value) * last; last = num(unit.value); inp.value = r1(grams / last); show(); };
+  $$('[data-g]', d).forEach(b => b.onclick = () => { unit.value = '1'; last = 1; inp.value = b.dataset.g; inp.oninput(); });
   show(); setTimeout(() => { inp.focus(); inp.select(); }, 60);
   $('#amt', d).onsubmit = e => {
     e.preventDefault(); const w = g(); if (!(w > 0)) return toast('Enter a weight first');
     const m = $('[name=meal]:checked', d).value, v = scale(food.per, w);
-    if (entry) { const x = day(state.day); saveDay(state.day, { ...x, items: x.items.map(i => i.id === entry.id ? { ...i, ...v, g: w, meal: m } : i) }); closeAll(); render(); return; }
+    if (entry) { const x = day(state.day); saveDay(state.day, { ...x, items: x.items.map(i => i.id === entry.id ? { ...i, ...v, g: w, sv: sv || undefined, meal: m } : i) }); closeAll(); render(); return; }
     remember(food, w); closeAll();
-    addEntries(state.day, [{ meal: m, name: food.name, brand: food.brand || '', g: w, fid: food.id, est: food.src === 'ai', ...v }]);
+    addEntries(state.day, [{ meal: m, name: food.name, brand: food.brand || '', g: w, ...(sv ? { sv } : {}), fid: food.id, est: food.src === 'ai', ...v }]);
   };
   if (entry) $('#amt-del', d).onclick = () => { closeAll(); removeEntry(entry.id); };
 }
@@ -197,21 +199,22 @@ async function eatOut(meal, brand) {
 }
 function estimate(r, meal, brand, photo) {
   const items = r.items.map(i => ({ ...i, g0: num(i.grams) || 100, g: num(i.grams) || 100, on: true }));
-  const sum = () => items.filter(i => i.on).reduce((t, i) => { const x = i.g / i.g0; t.g += i.g; t.k += num(i.kcal) * x; t.p += num(i.protein) * x; t.c += num(i.carbs) * x; t.f += num(i.fat) * x; return t; }, { g: 0, k: 0, p: 0, c: 0, f: 0 });
+  let n = 1; const sum = () => items.filter(i => i.on).reduce((t, i) => { const x = i.g / i.g0; t.g += i.g; t.k += num(i.kcal) * x; t.p += num(i.protein) * x; t.c += num(i.carbs) * x; t.f += num(i.fat) * x; return t; }, { g: 0, k: 0, p: 0, c: 0, f: 0 });
   const d = sheet(r.title || 'Meal', html`<p class="mega"><b id="est-k"></b><small>kcal, estimated</small></p><div class="nut" id="est-n"></div>
     <p class="soft tiny"><span id="est-r"></span> ${r.note || ''}</p>
-    <h3>Adjust the portions</h3>${items.map((i, n) => html`<div class="part"><label class="tick"><input type="checkbox" checked data-on="${n}"><span>${i.name}</span></label><input inputmode="decimal" value="${r0(i.g)}" data-gr="${n}" aria-label="Grams of ${i.name}"><small>g</small></div>`)}
+    ${servRow(1, 'Of the whole meal')}<h3>Adjust the portions</h3>${items.map((i, n) => html`<div class="part"><label class="tick"><input type="checkbox" checked data-on="${n}"><span>${i.name}</span></label><input inputmode="decimal" value="${r0(i.g)}" data-gr="${n}" aria-label="Grams of ${i.name}"><small>g</small></div>`)}
     <div class="seg" role="radiogroup" aria-label="Meal">${MEALS.map(m => html`<label><input type="radio" name="emeal" value="${m}"><span>${m}</span></label>`)}</div><label class="tick"><input type="checkbox" id="est-keep" checked><span>Keep it in Meals, so next time costs no AI</span></label>${photo ? html`<label class="tick"><input type="checkbox" id="est-pic" checked><span>Use my photo for it</span></label>` : ''}<button class="btn" id="est-add">Add meal</button>`);
   $(`[value="${meal || nowMeal()}"]`, d).checked = true;
-  const base = sum().k || 1, show = () => { const s = sum(), x = s.k / base; $('#est-k', d).textContent = fmt(s.k); $('#est-r', d).textContent = `Likely between ${fmt(num(r.kcal_low) * x)} and ${fmt(num(r.kcal_high) * x)} kcal.`; $('#est-n', d).innerHTML = html`${[['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].map(([k, n]) => html`<div class="${k}"><b>${r0(s[k])} g</b><span>${n}</span></div>`)}`.s; };
+  const times = s => Object.fromEntries(Object.entries(s).map(([q, v]) => [q, v * n])), base = sum().k || 1, show = () => { const s = times(sum()), x = s.k / base; $('#est-k', d).textContent = fmt(s.k); $('#est-r', d).textContent = `Likely between ${fmt(num(r.kcal_low) * x)} and ${fmt(num(r.kcal_high) * x)} kcal.`; $('#est-n', d).innerHTML = html`${[['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].map(([k, n]) => html`<div class="${k}"><b>${r0(s[k])} g</b><span>${n}</span></div>`)}`.s; };
+  servings(d, v => { n = v; show(); });
   d.oninput = e => { const { on, gr } = e.target.dataset; if (on) items[on].on = e.target.checked; if (gr) items[gr].g = num(e.target.value); show(); };
   show();
   $('#est-add', d).onclick = async () => {
-    const s = sum(); if (!s.k) return toast('Nothing selected');
+    const s = sum(); if (!s.k) return toast('Nothing selected'); if (!(n > 0)) return toast('Enter the servings');
     const per = { k: s.k, p: s.p, c: s.c, f: s.f }, name = r.title || 'Meal'; for (const n in per) per[n] = per[n] * 100 / (s.g || 100);
-    const f = remember({ id: 'a' + uid(), name, brand: '', src: 'ai', per, serv: { g: s.g || 100, label: 'whole meal' } }, s.g);
+    const f = remember({ id: 'a' + uid(), name, brand: '', src: 'ai', per, serv: { g: s.g || 100, label: 'whole meal' } }, s.g), z = times(s);
     const m = $('[name=emeal]:checked', d).value, keep = $('#est-keep', d).checked && { id: 'e' + uid(), name, slot: m, store: brand?.id || null, items: [{ name, brand: brand?.name || '', g: s.g, fid: f.id, est: true, k: s.k, p: s.p, c: s.c, f: s.f }] }; if (keep && $('#est-pic', d)?.checked) try { keep.img = await savePhoto(photo); } catch {} if (keep) saveMeal(keep); closeAll();
-    addEntries(state.day, [{ meal: m, name, brand: brand?.name || '', g: s.g, fid: f.id, est: true, ...(keep ? { pm: keep.id } : {}), k: s.k, p: s.p, c: s.c, f: s.f }]);
+    addEntries(state.day, [{ meal: m, name, brand: brand?.name || '', g: z.g, ...(n !== 1 ? { sv: n } : {}), fid: f.id, est: true, ...(keep ? { pm: keep.id } : {}), k: z.k, p: z.p, c: z.c, f: z.f }]);
   };
 }
 
@@ -242,7 +245,7 @@ act({
   'add-food': ({ meal }) => { closeAll(); searchSheet(meal); },
   scan: ({ meal }) => { closeAll(); return barcodeFlow(meal); }, label: ({ meal }) => { closeAll(); return labelFlow({ meal }); }, eatout: ({ meal }) => { closeAll(); return eatOut(meal); },
   pick: ({ id }) => amount(findAny(id), { meal: addMeal }), 'new-food': () => foodForm({}, { meal: addMeal }),
-  entry: ({ id }) => { const e = day(state.day).items.find(i => i.id === id); if (!e) return; e.g ? amount({ name: e.name, brand: e.brand, per: Object.fromEntries(NUT.map(n => [n, (e[n] || 0) * 100 / e.g])), serv: find(e.fid)?.serv }, { entry: e }) : quick(e); },
+  entry: ({ id }) => { const e = day(state.day).items.find(i => i.id === id); if (!e) return; e.g ? amount({ name: e.name, brand: e.brand, per: Object.fromEntries(NUT.map(n => [n, (e[n] || 0) * 100 / e.g])), serv: find(e.fid)?.serv || { g: e.g / (e.sv || 1), label: 'what you logged' } }, { entry: e }) : quick(e); },
   'food-edit': ({ id }) => { const f = findAny(id), g = f.serv?.g || 100, v = scale(f.per, g); closeSheet(); foodForm({ ...f, id: f.id, basis: r1(g), servLabel: f.serv?.label, v: { kcal: v.k, protein: v.p, carbs: v.c, fat: v.f, fiber: v.fi, sugar: v.su, sodium: v.na } }, { title: 'Fix values', meal: addMeal }); },
   'quick-add': () => quick(), water: ({ n }) => addWater(state.day, +n),
   'copy-day': () => addEntries(state.day, day(addDays(state.day, -1)).items),
@@ -252,15 +255,19 @@ act({
     if (d.open && $('#food-q', d).value === q) d._show();
   },
   'meal-menu': ({ meal }) => sheet(meal, html`<div class="menu"><button data-act="meal-save" data-meal="${meal}">${icon('star')} Save as a meal to reuse</button><button class="red" data-act="meal-clear" data-meal="${meal}">${icon('trash')} Clear ${meal.toLowerCase()}</button></div>`, { cls: 'small' }),
-  'meal-save': ({ meal }) => { closeAll(); const items = day(state.day).items.filter(e => e.meal === meal); const d = sheet('Save meal', html`<form id="ms" class="form"><label class="wide">Name<input id="ms-n" required placeholder="Usual ${meal.toLowerCase()}"></label><button class="btn wide">Save</button></form>`, { cls: 'small' }); $('#ms', d).onsubmit = e => { e.preventDefault(); saveMeal({ id: uid(), name: $('#ms-n', d).value.trim(), slot: meal, items: items.map(({ id, t, pm, ...x }) => x) }); d.close(); toast('Saved to Meals'); render(); }; },
+  'meal-save': ({ meal }) => { closeAll(); const items = day(state.day).items.filter(e => e.meal === meal); const d = sheet('Save meal', html`<form id="ms" class="form"><label class="wide">Name<input id="ms-n" required placeholder="Usual ${meal.toLowerCase()}"></label><button class="btn wide">Save</button></form>`, { cls: 'small' }); $('#ms', d).onsubmit = e => { e.preventDefault(); saveMeal({ id: uid(), name: $('#ms-n', d).value.trim(), slot: meal, items: items.map(({ id, t, pm, sv, ...x }) => x) }); d.close(); toast('Saved to Meals'); render(); }; },
   'meal-clear': async ({ meal }) => { closeAll(); if (!await ask('Clear ' + meal.toLowerCase() + '?', 'This removes every item in it for this day.', 'Clear', true)) return; const d = day(state.day); saveDay(state.day, { ...d, items: d.items.filter(e => e.meal !== meal) }); render(); },
 });
+/** Calories typed by hand or pasted in. The boxes hold one serving; the log gets that times the servings. */
 function quick(e) {
-  const d = sheet(e ? 'Edit quick add' : 'Quick add', html`<form id="qa" class="form"><label class="wide">Name<input id="qa-n" value="${e?.name || ''}" placeholder="Quick add" autocomplete="off"></label>${[['k', 'Calories'], ['p', 'Protein g'], ['c', 'Carbs g'], ['f', 'Fat g']].map(([k, n]) => html`<label>${n}<input id="qa-${k}" inputmode="decimal" value="${e ? r1(e[k]) : ''}" placeholder="0"></label>`)}<button class="btn wide">${e ? 'Save' : 'Add'}</button>${e ? html`<button type="button" class="btn red wide" id="qa-del">Delete</button>` : ''}</form>`);
+  let n = e?.sv || 1; const one = Object.fromEntries([...'kpcf'].map(k => [k, e ? (e[k] || 0) / n : 0])), was = k => e ? String(r1(one[k])) : '';
+  const d = sheet(e ? e.name : 'Quick add', html`<form id="qa" class="form"><label class="wide">Name<input id="qa-n" value="${e?.name || ''}" placeholder="Quick add" autocomplete="off"></label>${[['k', 'Calories'], ['p', 'Protein g'], ['c', 'Carbs g'], ['f', 'Fat g']].map(([k, t]) => html`<label>${t}<input id="qa-${k}" inputmode="decimal" value="${was(k)}" placeholder="0"></label>`)}<div class="wide">${servRow(n, 'Above is for one')}</div><p class="soft wide" id="qa-t"></p><button class="btn wide">${e ? 'Save' : 'Add'}</button>${e ? html`<button type="button" class="btn red wide" id="qa-del">Delete</button>` : ''}</form>`);
+  const q = k => { const x = $('#qa-' + k, d).value; return e && x === was(k) ? one[k] : num(x); }, all = () => { const v = { p: q('p'), c: q('c'), f: q('f') }; v.k = q('k') || v.p * 4 + v.c * 4 + v.f * 9; for (const k in v) v[k] *= n; return v; };
+  const show = () => { const v = all(); $('#qa-t', d).textContent = v.k && n !== 1 ? `Logs ${fmt(v.k)} kcal, ${r0(v.p)}P ${r0(v.c)}C ${r0(v.f)}F` : ''; }; d.oninput = show; servings(d, v => { n = v; show(); }); show();
   if (e) $('#qa-del', d).onclick = () => { d.close(); removeEntry(e.id); };
   $('#qa', d).onsubmit = ev => {
-    ev.preventDefault(); const q = k => num($('#qa-' + k, d).value), v = { p: q('p'), c: q('c'), f: q('f') }; v.k = q('k') || v.p * 4 + v.c * 4 + v.f * 9;
-    if (!v.k) return toast('Enter calories or macros'); const name = $('#qa-n', d).value.trim() || 'Quick add'; closeAll();
-    if (e) { const x = day(state.day); saveDay(state.day, { ...x, items: x.items.map(i => i.id === e.id ? { ...i, ...v, name } : i) }); render(); } else addEntries(state.day, [{ meal: addMeal || nowMeal(), name, g: null, ...v }]);
+    ev.preventDefault(); if (!(n > 0)) return toast('Enter the servings'); const v = all(); if (!v.k) return toast('Enter calories or macros');
+    const name = $('#qa-n', d).value.trim() || 'Quick add', sv = n !== 1 ? n : undefined, times = e ? n / (e.sv || 1) : 1; closeAll();
+    if (e) { const x = day(state.day), rest = Object.fromEntries(['fi', 'su', 'na'].filter(m => e[m]).map(m => [m, e[m] * times])); saveDay(state.day, { ...x, items: x.items.map(i => i.id === e.id ? { ...i, ...rest, ...v, name, sv } : i) }); render(); } else addEntries(state.day, [{ meal: addMeal || nowMeal(), name, g: null, ...(sv ? { sv } : {}), ...v }]);
   };
 }

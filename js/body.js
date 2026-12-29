@@ -4,7 +4,7 @@ import { line, dial } from './charts.js';
 import { weekLoad } from './lift.js';
 import { mount } from './figure.js';
 import { syncNote } from './sync.js';
-import { burnOf, energyCard, hm } from './ring.js';
+import { burnOf, energyCard, ninetyCard, hm } from './ring.js';
 import { render } from './main.js';
 
 export const FIELDS = [['sleepH', 'Hours slept', ' h'], ['burn', 'Calories burned', ' kcal'], ['weight', 'Weight', '']];
@@ -40,6 +40,7 @@ export function bodyPage() {
   return html`<header class="top"><div><h1>Body</h1><p class="sub">${r.last ? r.today : 'Two numbers from Oura, and your weight'}</p></div><button class="round" data-act="checkin" aria-label="Log sleep and calories burned">${icon('plus')}</button></header>
   <section class="orbit">${dial('slept', r.last ? r.last / r.goal : 0, [['p', 1]], { n: 96, r: 89, len: 7, sweep: 292, label: r.last ? `${hm(r.last)} of ${hm(r.goal)} slept` : 'No sleep logged yet' })}<div class="fig" id="body-fig" data-foot=".42"></div><p>${r.last ? html`<b>${hm(r.last)}</b><span>${r.fresh ? 'Slept last night' : 'Slept the night before'}</span>` : html`<span>No sleep logged yet</span>`}</p></section>
   ${energyCard(dkey(), true)}
+  ${ninetyCard()}
   ${sleepCard()}
   <section class="card"><header><h2 class="h">Weight</h2><button class="chip" data-act="metric-log" data-f="weight">Log</button></header>${w.length ? html`<p class="mega sm"><b>${r1(w.at(-1).v)}</b><small>${u}, 7 day average</small></p>` : ''}${line('wt', w, { unit: ' ' + u })}</section>`;
 }

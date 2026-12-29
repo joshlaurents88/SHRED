@@ -25,6 +25,15 @@ export function line(id, pts, { unit = '', h = 130 } = {}) {
     <text x="${e[0] + 8}" y="${e[1] + 4}" class="end">${r1(vs.at(-1))}</text><text x="${L}" y="${h - 4}">${dfmt(pts[0].k, short)}</text><text x="${W - Rr}" y="${h - 4}" text-anchor="end">${dfmt(pts.at(-1).k, short)}</text>
     <g class="scrub" visibility="hidden"><path d="M0 ${T}V${h - B}"/><circle r="4.500"/></g></svg><output></output></div>`;
 }
+/** Two averages week by week on one scale. rows: [{ k: Monday, a, b }], a or b may be missing. */
+export function twoLine(rows, [na, nb]) {
+  const W = 340, H = 164, L = 6, Rr = 46, T = 30, B = 20, vs = rows.flatMap(r => [r.a, r.b]).filter(Boolean), pad = Math.max(60, (Math.max(...vs) - Math.min(...vs)) * .12), lo = Math.min(...vs) - pad, hi = Math.max(...vs) + pad;
+  const X = i => r1(L + i / Math.max(1, rows.length - 1) * (W - L - Rr)), Y = v => r1(T + (hi - v) / (hi - lo) * (H - T - B)), pts = q => rows.map((r, i) => r[q] && [X(i), Y(r[q]), r[q]]).filter(Boolean), short = { month: 'short', day: 'numeric' };
+  const ends = ['a', 'b'].map(q => pts(q).at(-1)), near = ends[0] && ends[1] && Math.abs(ends[0][1] - ends[1][1]) < 14, up = near && ends[0][1] <= ends[1][1] ? -7 : 7;
+  const one = (q, i) => { const p = pts(q), e = p.at(-1); return e ? html`<path class="ln ${q}" pathLength="1" d="M${p.map(x => x[0] + ' ' + x[1]).join('L')}"/><circle class="${q}" cx="${e[0]}" cy="${e[1]}" r="4.500"/><text x="${e[0] + 8}" y="${r1(e[1] + 4 + (near ? i ? -up : up : 0))}" class="end">${fmt(e[2])}</text>` : ''; };
+  const data = rows.map((r, i) => (r.a || r.b) && [X(i), Y(r.a || r.b), `Week of ${dfmt(r.k, short)}: ${[r.a && `${fmt(r.a)} ${na}`, r.b && `${fmt(r.b)} ${nb}`].filter(Boolean).join(', ')}`]).filter(Boolean);
+  return html`<div class="line two" data-pts="${JSON.stringify(data)}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly averages of calories ${na} and ${nb}. ${data.at(-1)[2]}"><path class="grid" d="M${L} ${H - B}H${W - Rr}"/>${one('a', 0)}${one('b', 1)}<text x="${L}" y="${H - 4}">${dfmt(rows[0].k, short)}</text><text x="${W - Rr}" y="${H - 4}" text-anchor="end">${dfmt(rows.at(-1).k, short)}</text><g class="scrub" visibility="hidden"><path d="M0 ${T}V${H - B}"/><circle r="4.500"/></g></svg><output></output></div>`;
+}
 const scrub = ev => {
   const box = ev.target.closest?.('.line'); if (!box) return;
   const pts = box._p ||= JSON.parse(box.dataset.pts), svg = $('svg', box), b = svg.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * 340;

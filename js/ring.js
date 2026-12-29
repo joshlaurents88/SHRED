@@ -3,6 +3,8 @@ import { html, icon, act, sheet, closeAll, toast, $, num, r0, r1, fmt, dkey, add
 import { day, health, saveHealth, settings } from './store.js';
 import { totals } from './food.js';
 import { base } from './goals.js';
+import { twoLine } from './charts.js';
+import { monday } from './lift.js';
 import { render } from './main.js';
 
 /** 7.53 hours as "7h 32m", the way Oura writes it. */
@@ -40,6 +42,21 @@ export function energyCard(k, week) {
     ${has ? html`<p class="mega sm"><b data-n="net">${fmt(Math.abs(e.net))}</b><small>kcal ${netWord(e)}</small></p>
     <div class="nut3"><div><b>${fmt(e.burn)}</b><span>burned</span></div><div><b>${fmt(e.eaten)}</b><span>eaten</span></div><div><b>${e.plan === null ? '-' : fmt(Math.abs(e.plan))}</b><span>${e.plan < 0 ? 'planned surplus' : 'planned deficit'}</span></div></div>` : ''}
     <p>${say(e)}</p>${has ? '' : html`<button class="btn glass" data-act="checkin" data-day="${k}">Add calories burned</button>`}${week ? weekBars(b) : ''}</section>`;
+}
+/** Averages over the last 90 full days. Today and half-logged food days are left out, since they would drag it down. */
+export function ninety(b = base()) {
+  const t = dkey(), all = [...Array(90)].map((_, i) => { const k = addDays(t, i - 90), a = burnOf(k, b), e = totals(day(k).items).k; return { k, a: a || 0, b: e >= 800 ? e : 0 }; });
+  const mean = (l, q) => l.length ? l.reduce((s, x) => s + x[q], 0) / l.length : 0, A = all.filter(x => x.a), B = all.filter(x => x.b), both = all.filter(x => x.a && x.b), wk = {}; for (const x of all) (wk[monday(x.k)] ||= []).push(x);
+  const rows = Object.entries(wk).map(([k, l]) => ({ k, a: r0(mean(l.filter(x => x.a), 'a')), b: r0(mean(l.filter(x => x.b), 'b')) })), from = rows.findIndex(r => r.a || r.b);
+  return { burn: r0(mean(A, 'a')), eaten: r0(mean(B, 'b')), nb: A.length, ne: B.length, both: both.length, net: r0(mean(both, 'a') - mean(both, 'b')), rows: from < 0 ? [] : rows.slice(from) };
+}
+export function ninetyCard() {
+  const n = ninety(), days = x => `${x} ${x === 1 ? 'day' : 'days'}`, u = settings().unit, lb = Math.abs(n.net) * 7 / 7700 * (u === 'kg' ? 1 : 2.20462), chart = n.rows.filter(r => r.a || r.b).length > 1;
+  return html`<section class="card ninety"><header><h2 class="h">90 day average</h2></header>${!n.nb && !n.ne ? html`<p>Your averages start after the first full day you log.</p>` : html`
+    <div class="avg2"><div><span><i class="key burn"></i>Burned</span><b>${n.nb ? fmt(n.burn) : '-'}</b><small>kcal a day, ${days(n.nb)}</small></div><div><span><i class="key ate"></i>Eaten</span><b>${n.ne ? fmt(n.eaten) : '-'}</b><small>kcal a day, ${days(n.ne)}</small></div></div>
+    ${chart ? twoLine(n.rows, ['burned', 'eaten']) : ''}
+    <p>${n.both ? `On the ${days(n.both)} with both, you ${n.net < 0 ? 'ate' : 'burned'} ${fmt(Math.abs(n.net))} more than you ${n.net < 0 ? 'burned' : 'ate'}. That is about ${r1(lb)} ${u} ${n.net < 0 ? 'gained' : 'lost'} a week.` : n.nb ? 'Log your food to see your average deficit.' : 'Add calories burned from Oura to see your average deficit.'}</p>`}
+    <p class="soft tiny">Leaves out today and any day with under 800 kcal logged.</p></section>`;
 }
 /** The widget on Today. */
 export function burnPod(k) {

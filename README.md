@@ -21,8 +21,8 @@ The installed app needs a Claude API key, typed in Settings. It stays on the pho
 - Chipotle, Safeway, Sprouts, Panera, Wingstop, Publix and Albertsons icons: Arcticons by Donnnno, lines thickened, CC BY-SA 4.0
 - Exercise movements and cues: `js/rig.js`
 - The spinning dumbbell, bowl and moon: `js/orb.js`, with the bowl model in `vendor/bowl.js`
-- Goal planner: `js/goals.js`. Water, creatine and streaks: `js/daily.js`. Workout animals and colors: `js/zoo.js`, and the moving photos on the Lift page: `js/beast.js`
-- Hours slept, calories burned and the day's deficit: `js/ring.js`
+- Goal planner and the weekly calorie target (from weight, goal weight and goal date): `js/goals.js`. Water, creatine and streaks: `js/daily.js`. Workout animals and colors: `js/zoo.js`, and the moving photos on the Lift page: `js/beast.js`
+- Hours slept, calories burned, the day's deficit and the 90 day averages: `js/ring.js`
 - Automatic Apple Health and Oura sync (Claude version only, through a Google Calendar the iPhone writes to): `js/sync.js`
 - Paste box (top of the Food page): `js/paste.js`. Reads plain text with calories in it, no AI. Claude's own format, one line per food: `MEAL 2026-12-28 Dinner | Name | Brand | 900 cal 36p 95c 41f`. Date, meal and brand are optional.
 - Your own photos: `js/photo.js`. They are saved with your log and included in backups.

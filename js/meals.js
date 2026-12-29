@@ -1,4 +1,4 @@
-import { html, icon, act, sheet, closeAll, ask, toast, $, $$, num, r0, r1, fmt, uid, clamp, dkey, addDays, dfmt } from './util.js';
+import { html, icon, act, sheet, closeAll, ask, toast, $, $$, num, r0, r1, fmt, uid, dkey, addDays, dfmt, servRow, servings } from './util.js';
 import { get, set, day, planDay, savePlan } from './store.js';
 import { FOODS } from './data.js';
 import { DISHES, TINTS, BRANDS, pic, lineOf, ingredient, shopName } from './kitchen.js';
@@ -35,17 +35,17 @@ export function mealsPage() {
 export function openMeal(id, { slot, k } = {}) {
   const m = mealOf(id); if (!m) return; let x = 1; const buy = m.buy || m.items.filter(i => i.g).map(i => ({ name: shopName(i.name), qty: `${r0(i.g)} g` })); const s = totals(m.items), at = k || (state.tab === 'food' ? state.day : dkey()), where = slot || m.slot || nowMeal();
   const d = sheet(m.name, html`<div class="show ${tintOf(m)}">${dish(m, 'fall')}${m.store ? logo(brandOf(m.store), 'tag') : ''}</div>${m.serves ? html`<p class="meta"><span>Makes ${m.serves}</span><span>${m.mins >= 90 ? r1(m.mins / 60) + ' h' : m.mins + ' min'}</span><span>Macros for one</span></p>` : ''}${m.note ? html`<p class="soft">${m.note}${m.order ? ' Macros are an estimate.' : ''}</p>` : ''}<div id="mo-n"></div>
-    <div class="step"><span>Servings</span><button class="round sm" data-x="-.5" aria-label="Less">${icon('minus', 16)}</button><b id="mo-x">1</b><button class="round sm" data-x=".5" aria-label="More">${icon('plus', 16)}</button></div>
+    ${servRow(1)}
     <button class="btn" id="mo-log">Log as ${where.toLowerCase()}${at === dkey() ? '' : `, ${dfmt(at, { weekday: 'long' })}`}</button><div class="row2"><button class="btn glass" id="mo-plan">${icon('week', 18)} Plan it</button><button class="btn glass" id="mo-edit">${icon('edit', 18)} Edit</button></div>
     ${m.order ? '' : html`<ul class="ing">${m.items.map(i => { const p = ingredient(i.name).img; return html`<li>${p ? html`<img src="${pic(p)}" alt="" loading="lazy">` : html`<i></i>`}<span>${i.name}</span><small>${i.g ? r0(i.g) + ' g' : `${fmt(i.k)} kcal`}</small></li>`; })}</ul>`}${buy.length ? html`<button class="btn glass" id="mo-buy">${icon('cart', 18)} Add ingredients to groceries</button>` : ''}
     ${m.steps?.length ? html`<h4>How to make it</h4><ol class="steps">${m.steps.map(t => html`<li>${t}</li>`)}</ol>` : ''}${m.src ? html`<p class="soft tiny pad">Adapted from ${m.src}.</p>` : ''}`);
   if (buy.length) $('#mo-buy', d).onclick = () => { closeAll(); addExtras(buy.map(i => ({ ...i, from: m.name }))); };
-  const show = () => { $('#mo-x', d).textContent = x; $('#mo-n', d).innerHTML = mac({ k: s.k * x, p: s.p * x, c: s.c * x, f: s.f * x }).s; }; show();
-  $$('[data-x]', d).forEach(b => b.onclick = () => { x = clamp(x + +b.dataset.x, .5, 6); show(); });
-  $('#mo-log', d).onclick = () => { closeAll(); logMeal(m, at, where, x); };
+  const show = () => { $('#mo-n', d).innerHTML = mac({ k: s.k * x, p: s.p * x, c: s.c * x, f: s.f * x }).s; }; show();
+  servings(d, v => { x = v; show(); });
+  $('#mo-log', d).onclick = () => { if (!(x > 0)) return toast('Enter the servings'); closeAll(); logMeal(m, at, where, x); };
   $('#mo-plan', d).onclick = () => planMeal(m); $('#mo-edit', d).onclick = () => { closeAll(); editMeal(m); };
 }
-export const logMeal = (m, k, slot, x = 1) => addEntries(k, m.items.map(({ id, t, ...i }) => ({ ...i, ...Object.fromEntries(['g', 'k', 'p', 'c', 'f', 'fi', 'su', 'na'].map(n => [n, i[n] == null ? i[n] : i[n] * x])), meal: slot, pm: m.id })), m.name);
+export const logMeal = (m, k, slot, x = 1) => addEntries(k, m.items.map(({ id, t, sv, ...i }) => ({ ...i, ...(!i.g && x !== 1 ? { sv: x } : {}), ...Object.fromEntries(['g', 'k', 'p', 'c', 'f', 'fi', 'su', 'na'].map(n => [n, i[n] == null ? i[n] : i[n] * x])), meal: slot, pm: m.id })), m.name);
 
 function planMeal(m) {
   const days = weekDays().concat(weekDays(1)).filter(k => k >= dkey()).slice(0, 7), on = new Set(); let slot = MEALS.includes(m.slot) && m.slot !== 'Snacks' ? m.slot : 'Dinner';
