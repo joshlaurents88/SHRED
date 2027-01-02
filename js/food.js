@@ -1,4 +1,4 @@
-import { html, icon, act, sheet, setBody, closeSheet, closeAll, ask, toast, $, $$, num, r0, r1, fmt, uid, dkey, addDays, relDay, r2, servRow, servings } from './util.js';
+import { html, icon, act, sheet, closeSheet, closeAll, ask, toast, $, $$, num, r0, r1, fmt, uid, dkey, addDays, relDay, r2, servRow, servings } from './util.js';
 import { get, set, day, saveDay, settings } from './store.js';
 import { FOODS } from './data.js';
 import { waterCard } from './daily.js';
@@ -9,8 +9,7 @@ import { shopPage, planned, SLOTS } from './plan.js';
 import { planFor } from './lift.js';
 import { pic, BRANDS } from './kitchen.js';
 import { scanBarcode, lookup, searchOnline } from './scan.js';
-import { runAI, aiState } from './ai.js';
-import { savePhoto } from './photo.js';
+import { askLabel } from './ask.js';
 import { ingredient } from './kitchen.js';
 import { energyCard } from './ring.js';
 import { render, state, go } from './main.js';
@@ -22,10 +21,10 @@ export const nowMeal = () => { const h = new Date().getHours(); return h < 11 ? 
 export const totals = items => items.reduce((t, e) => { NUT.forEach(n => t[n] += e[n] || 0); return t; }, { k: 0, p: 0, c: 0, f: 0, fi: 0, su: 0, na: 0 });
 const scale = (per, g) => Object.fromEntries(NUT.map(n => [n, (per[n] || 0) * g / 100]));
 
-// ---- food library (everything logged once is reusable offline, without AI) ----
+// ---- food library (everything logged once is reusable offline) ----
 const mine = () => get('foods', []);
 export const myFoods = mine;
-function remember(food, g) {
+export function remember(food, g) {
   const old = mine().find(f => f.id === food.id);
   const f = { ...food, last: g || old?.last, n: (old?.n || 0) + (g ? 1 : 0), at: Date.now() };
   set('foods', [f, ...mine().filter(x => x.id !== f.id)].slice(0, 600));
@@ -88,7 +87,7 @@ function logPage() {
   ${pasteBar()}
   ${plateCard(s, t, k)}
   ${k <= dkey() ? energyCard(k) : ''}
-  <div class="quick">${[['scan', 'scan', 'Barcode'], ['label', 'label', 'Label'], ['eatout', 'spark', 'Eating out'], ['add-food', 'search', 'Search']].map(([a, i, n]) => html`<button data-act="${a}">${icon(i)}${n}</button>`)}</div>
+  <div class="quick">${[['scan', 'scan', 'Barcode'], ['label', 'label', 'Label'], ['add-food', 'search', 'Search'], ['quick-add', 'edit', 'Type it']].map(([a, i, n]) => html`<button data-act="${a}">${icon(i)}${n}</button>`)}</div>
   <section class="card meals">${MEALS.map(m => { const it = d.items.filter(e => e.meal === m), ms = totals(it), pl = SLOTS.includes(m) && planned(k, m), next = pl?.m && !it.some(e => e.pm === pl.m.id) && pl.m; return html`<div class="meal"><header><h2 class="h">${m}</h2><span>${it.length ? fmt(ms.k) + ' kcal' : ''}</span>${it.length ? html`<button class="round sm bare" data-act="meal-menu" data-meal="${m}" aria-label="${m} options">${icon('dots', 18)}</button>` : ''}<button class="round sm" data-act="add-food" data-meal="${m}" aria-label="Add to ${m}">${icon('plus', 18)}</button></header>
     ${next ? html`<button class="nextup" data-act="slot" data-day="${k}" data-slot="${m}"><i class="${tintOf(next)}"><img src="${pic(photoOf(next))}" alt=""></i><span><b>${next.name}</b><small>Planned, ${fmt(totals(next.items).k)} kcal</small></span>${icon('right', 18)}</button>` : ''}
     ${it.map(e => html`<button class="item" data-act="entry" data-id="${e.id}"><span><b>${e.name}</b><small>${[e.sv && e.sv !== 1 && `${r2(e.sv)} servings`, e.g ? `${r0(e.g)} g` : !(e.sv && e.sv !== 1) && 'Quick add'].filter(Boolean).join(', ')}${e.brand ? ', ' + e.brand : ''}${e.est ? ', estimate' : ''}</small></span><span class="kc"><b>${fmt(e.k)}</b><small>${r0(e.p)}P ${r0(e.c)}C ${r0(e.f)}F</small></span></button>`)}</div>`; })}</section>
@@ -134,7 +133,7 @@ function removeEntry(id) {
 }
 
 // ---- typed or scanned label: check the numbers, then weigh it ----
-function foodForm(f = {}, { title = 'New food', note = '', meal } = {}) {
+export function foodForm(f = {}, { title = 'New food', note = '', meal } = {}) {
   const v = f.v || {}, fields = [['kcal', 'Calories', v.kcal], ['protein', 'Protein g', v.protein], ['carbs', 'Carbs g', v.carbs], ['fat', 'Fat g', v.fat], ['fiber', 'Fiber g', v.fiber], ['sugar', 'Sugar g', v.sugar], ['sodium', 'Sodium mg', v.sodium]];
   const d = sheet(title, html`${note ? html`<p class="note">${note}</p>` : ''}<form id="ff" class="form"><label class="wide">Name<input id="ff-name" value="${f.name || ''}" required placeholder="Greek yogurt" autocomplete="off"></label>
     <label class="wide">These numbers are for how many grams?<input id="ff-basis" inputmode="decimal" value="${f.basis || ''}" required placeholder="Serving weight, like 55"></label>
@@ -149,24 +148,6 @@ function foodForm(f = {}, { title = 'New food', note = '', meal } = {}) {
   };
 }
 
-const busy = (d, t) => setBody(d, html`<div class="busy"><i></i><p>${t}</p></div>`);
-const photoPick = id => html`<div class="row2"><label class="btn">${icon('camera')} Take photo<input id="${id}" type="file" accept="image/*" capture="environment" hidden></label><label class="btn glass">Choose photo<input id="${id}-lib" type="file" accept="image/*" hidden></label></div>`;
-const onPhoto = (d, id, fn) => ['', '-lib'].forEach(x => { $('#' + id + x, d).onchange = e => e.target.files[0] && fn(e.target.files[0]); });
-const needKey = async () => (await aiState()) === 'nokey' ? html`<p class="note">AI needs a Claude API key. <button class="link" data-act="open-ai">Add it in Settings</button></p>` : '';
-
-async function labelFlow({ code, meal } = {}) {
-  const d = sheet('Scan a nutrition label', html`${code ? html`<p class="note">That barcode is not in the food database. Photograph the label once and it is saved to this barcode.</p>` : html`<p class="soft">Fill the frame with the nutrition facts. This uses one AI call. The food is saved after that.</p>`}${await needKey()}${photoPick('label-photo')}<button class="btn glass" id="label-type">Type it in instead</button>`);
-  $('#label-type', d).onclick = () => { d.close(); foodForm({ code }, { meal }); };
-  onPhoto(d, 'label-photo', async photo => {
-    busy(d, 'Reading the label...');
-    try {
-      const r = await runAI('label', { photo }); if (!d.open) return; d.close();
-      if (!r.readable) { toast('No nutrition label found. Try a closer photo.'); return labelFlow({ code, meal }); }
-      foodForm({ code, src: 'label', name: r.name, basis: r.basis_g || '', servLabel: r.serving_label, v: { ...r, sodium: r.sodium_mg } }, { title: 'Check the label', meal, note: r.basis_g ? 'AI read these from your photo. Check them before saving.' : 'The label shows no serving weight in grams. Weigh one serving and enter it.' });
-    } catch (e) { if (d.open) d.close(); toast(e.message); foodForm({ code }, { meal }); }
-  });
-}
-
 async function barcodeFlow(meal) {
   const code = await scanBarcode(); if (!code) return;
   const known = mine().find(f => f.code === code);
@@ -177,45 +158,7 @@ async function barcodeFlow(meal) {
   if (!d.open) return; d.close();
   if (f) return amount(f, { meal });
   if (err) toast('Food database not reachable from here. Use the label instead.');
-  labelFlow({ code, meal });
-}
-
-// ---- eating out: describe it or photograph it ----
-export const openEatOut = (meal, brand) => eatOut(meal, brand);
-async function eatOut(meal, brand) {
-  const d = sheet('Eating out', html`<p class="soft">Describe the meal, add a photo, or both. Detail helps.</p>${await needKey()}<div class="brands row" id="eat-brands">${BRANDS.filter(b => b.kind === 'eat').map(b => html`<button data-b="${b.id}" aria-pressed="false">${logo(b)}<small>${b.name}</small></button>`)}</div>
-    <textarea id="eat-text" rows="3" placeholder="Chipotle bowl, double chicken, white rice, black beans, corn salsa, guac"></textarea><div id="eat-prev"></div>${photoPick('eat-photo')}<button class="btn" id="eat-go">Estimate macros</button>`);
-  let photo; const mark = b => { brand = b; $$('[data-b]', d).forEach(x => x.setAttribute('aria-pressed', x.dataset.b === b?.id)); }; if (brand) { mark(brand); $(`[data-b="${brand.id}"]`, d)?.scrollIntoView({ inline: 'center', block: 'nearest' }); } $('#eat-brands', d).onclick = e => { const b = e.target.closest('[data-b]'); if (b) mark(brand?.id === b.dataset.b ? null : brandOf(b.dataset.b)); };
-  onPhoto(d, 'eat-photo', f => { photo = f; $('#eat-prev', d).innerHTML = html`<p class="note">Photo added: ${f.name}</p>`.s; });
-  $('#eat-go', d).onclick = async () => {
-    const text = $('#eat-text', d).value.trim(); if (!text && !photo) return toast('Describe the meal or add a photo');
-    const old = $('.sheet-body', d), keep = [...old.childNodes]; busy(d, 'Estimating...');
-    try {
-      const r = await runAI('meal', { text: [brand && `From ${brand.name}.`, text].filter(Boolean).join(' '), photo }); if (!d.open) return;
-      if (!r.items?.length) throw new Error('No food found. Add a short description.');
-      d.close(); estimate(r, meal, brand, photo);
-    } catch (e) { if (d.open) old.replaceChildren(...keep); toast(e.message); }
-  };
-}
-function estimate(r, meal, brand, photo) {
-  const items = r.items.map(i => ({ ...i, g0: num(i.grams) || 100, g: num(i.grams) || 100, on: true }));
-  let n = 1; const sum = () => items.filter(i => i.on).reduce((t, i) => { const x = i.g / i.g0; t.g += i.g; t.k += num(i.kcal) * x; t.p += num(i.protein) * x; t.c += num(i.carbs) * x; t.f += num(i.fat) * x; return t; }, { g: 0, k: 0, p: 0, c: 0, f: 0 });
-  const d = sheet(r.title || 'Meal', html`<p class="mega"><b id="est-k"></b><small>kcal, estimated</small></p><div class="nut" id="est-n"></div>
-    <p class="soft tiny"><span id="est-r"></span> ${r.note || ''}</p>
-    ${servRow(1, 'Of the whole meal')}<h3>Adjust the portions</h3>${items.map((i, n) => html`<div class="part"><label class="tick"><input type="checkbox" checked data-on="${n}"><span>${i.name}</span></label><input inputmode="decimal" value="${r0(i.g)}" data-gr="${n}" aria-label="Grams of ${i.name}"><small>g</small></div>`)}
-    <div class="seg" role="radiogroup" aria-label="Meal">${MEALS.map(m => html`<label><input type="radio" name="emeal" value="${m}"><span>${m}</span></label>`)}</div><label class="tick"><input type="checkbox" id="est-keep" checked><span>Keep it in Meals, so next time costs no AI</span></label>${photo ? html`<label class="tick"><input type="checkbox" id="est-pic" checked><span>Use my photo for it</span></label>` : ''}<button class="btn" id="est-add">Add meal</button>`);
-  $(`[value="${meal || nowMeal()}"]`, d).checked = true;
-  const times = s => Object.fromEntries(Object.entries(s).map(([q, v]) => [q, v * n])), base = sum().k || 1, show = () => { const s = times(sum()), x = s.k / base; $('#est-k', d).textContent = fmt(s.k); $('#est-r', d).textContent = `Likely between ${fmt(num(r.kcal_low) * x)} and ${fmt(num(r.kcal_high) * x)} kcal.`; $('#est-n', d).innerHTML = html`${[['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].map(([k, n]) => html`<div class="${k}"><b>${r0(s[k])} g</b><span>${n}</span></div>`)}`.s; };
-  servings(d, v => { n = v; show(); });
-  d.oninput = e => { const { on, gr } = e.target.dataset; if (on) items[on].on = e.target.checked; if (gr) items[gr].g = num(e.target.value); show(); };
-  show();
-  $('#est-add', d).onclick = async () => {
-    const s = sum(); if (!s.k) return toast('Nothing selected'); if (!(n > 0)) return toast('Enter the servings');
-    const per = { k: s.k, p: s.p, c: s.c, f: s.f }, name = r.title || 'Meal'; for (const n in per) per[n] = per[n] * 100 / (s.g || 100);
-    const f = remember({ id: 'a' + uid(), name, brand: '', src: 'ai', per, serv: { g: s.g || 100, label: 'whole meal' } }, s.g), z = times(s);
-    const m = $('[name=emeal]:checked', d).value, keep = $('#est-keep', d).checked && { id: 'e' + uid(), name, slot: m, store: brand?.id || null, items: [{ name, brand: brand?.name || '', g: s.g, fid: f.id, est: true, k: s.k, p: s.p, c: s.c, f: s.f }] }; if (keep && $('#est-pic', d)?.checked) try { keep.img = await savePhoto(photo); } catch {} if (keep) saveMeal(keep); closeAll();
-    addEntries(state.day, [{ meal: m, name, brand: brand?.name || '', g: z.g, ...(n !== 1 ? { sv: n } : {}), fid: f.id, est: true, ...(keep ? { pm: keep.id } : {}), k: z.k, p: z.p, c: z.c, f: z.f }]);
-  };
+  askLabel({ code, meal, day: state.day });
 }
 
 // ---- search ----
@@ -224,7 +167,7 @@ let addMeal;
 function searchSheet(meal) {
   addMeal = meal; online = [];
   const d = sheet(meal ? 'Add to ' + meal.toLowerCase() : 'Add food', html`<div class="search">${icon('search', 18)}<input id="food-q" type="search" placeholder="Search foods" autocomplete="off" enterkeyhint="search"></div>
-    <div class="chips"><button class="chip" data-act="scan" data-meal="${meal}">${icon('scan', 16)} Barcode</button><button class="chip" data-act="label" data-meal="${meal}">${icon('label', 16)} Label</button><button class="chip" data-act="eatout" data-meal="${meal}">${icon('spark', 16)} Eating out</button><button class="chip" data-act="quick-add">Quick add</button><button class="chip" data-act="new-food">New food</button></div><div id="food-r"></div>`, { cls: 'tall' });
+    <div class="chips"><button class="chip" data-act="scan" data-meal="${meal}">${icon('scan', 16)} Barcode</button><button class="chip" data-act="label" data-meal="${meal}">${icon('label', 16)} Label</button><button class="chip" data-act="ask" data-meal="${meal}">${icon('spark', 16)} Ask Claude</button><button class="chip" data-act="quick-add">Quick add</button><button class="chip" data-act="new-food">New food</button></div><div id="food-r"></div>`, { cls: 'tall' });
   const q = $('#food-q', d), out = $('#food-r', d);
   const show = () => {
     const w = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean), hit = f => { const s = (f.name + ' ' + f.brand).toLowerCase(); return w.every(x => s.includes(x)); };
@@ -243,11 +186,11 @@ act({
   'food-tab': ({ v }) => { state.food = v; if (state.tab !== 'food') go('food'); else { render(); } scrollTo(0, 0); },
   'day-step': ({ n }) => { state.day = addDays(state.day, +n); render(); }, 'day-today': () => { state.day = dkey(); render(); },
   'add-food': ({ meal }) => { closeAll(); searchSheet(meal); },
-  scan: ({ meal }) => { closeAll(); return barcodeFlow(meal); }, label: ({ meal }) => { closeAll(); return labelFlow({ meal }); }, eatout: ({ meal }) => { closeAll(); return eatOut(meal); },
+  scan: ({ meal }) => { closeAll(); return barcodeFlow(meal); },
   pick: ({ id }) => amount(findAny(id), { meal: addMeal }), 'new-food': () => foodForm({}, { meal: addMeal }),
   entry: ({ id }) => { const e = day(state.day).items.find(i => i.id === id); if (!e) return; e.g ? amount({ name: e.name, brand: e.brand, per: Object.fromEntries(NUT.map(n => [n, (e[n] || 0) * 100 / e.g])), serv: find(e.fid)?.serv || { g: e.g / (e.sv || 1), label: 'what you logged' } }, { entry: e }) : quick(e); },
   'food-edit': ({ id }) => { const f = findAny(id), g = f.serv?.g || 100, v = scale(f.per, g); closeSheet(); foodForm({ ...f, id: f.id, basis: r1(g), servLabel: f.serv?.label, v: { kcal: v.k, protein: v.p, carbs: v.c, fat: v.f, fiber: v.fi, sugar: v.su, sodium: v.na } }, { title: 'Fix values', meal: addMeal }); },
-  'quick-add': () => quick(), water: ({ n }) => addWater(state.day, +n),
+  'quick-add': (_, el) => { if (!el.closest('dialog')) addMeal = null; quick(); }, water: ({ n }) => addWater(state.day, +n),
   'copy-day': () => addEntries(state.day, day(addDays(state.day, -1)).items),
   'search-online': async (_, el) => {
     const d = el.closest('dialog'), q = $('#food-q', d).value; el.disabled = true; el.textContent = 'Searching...';

@@ -1,5 +1,5 @@
 import { html, icon, act, $, $$, dkey, addDays } from './util.js';
-import { open, onRemote, inClaude, mode } from './store.js';
+import { open, onRemote, inClaude, mode, get, del } from './store.js';
 import { todayPage, todayFigure } from './today.js';
 import { foodPage, foodFigure, addWater } from './food.js';
 import { showToday } from './plan.js';
@@ -10,6 +10,7 @@ import { warm } from './figure.js';
 import './settings.js';
 import './daily.js';
 import './paste.js';
+import { asked, waiting } from './ask.js';
 import { autoSync } from './sync.js';
 
 export const state = { tab: 'today', day: dkey() };
@@ -56,7 +57,8 @@ document.addEventListener('visibilitychange', () => { const k = dkey(); if (!doc
 
 warm();
 open().then(() => {
-  render(); resumeActive(); $('#boot')?.remove(); autoSync();
+  for (const k of ['apikey', 'usage']) if (get(k) !== undefined) del(k);   // the app no longer calls an AI
+  render(); resumeActive(); $('#boot')?.remove(); autoSync(); if (asked()) waiting();   // the phone closed the app while you were in Claude
   if (mode === 'held') $('#view').insertAdjacentHTML('beforebegin', '<p class="offnote ok" role="status">No connection. This is the copy on your phone. You can keep logging, and it syncs the next time the page opens with signal.</p>');
   else if (inClaude && mode !== 'claude') $('#view').insertAdjacentHTML('beforebegin', '<p class="offnote" role="alert">Your saved log could not be reached. Reopen the page before logging anything, or it may not be kept.</p>');
   onRemote(() => { if (!document.activeElement?.matches('input,textarea,select')) render(); });

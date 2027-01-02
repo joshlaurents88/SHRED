@@ -8,10 +8,9 @@ Health Department: food, lifting and recovery tracker. Plain HTML, CSS and JavaS
 2. Open the address in Safari, tap Share, then Add to Home Screen.
 3. Open it from the Home Screen before logging anything. That copy keeps its own data.
 
-## What uses AI
+## Asking Claude
 
-Only Scan label and Eating out. Barcodes, search, repeats, lifts, sleep and calories burned never do.
-The installed app needs a Claude API key, typed in Settings. It stays on the phone and is left out of backups.
+The app makes no AI calls and holds no key. Ask Claude and Label open the Claude app with the question typed in (`js/ask.js`). You add the photo there, copy the answer, and paste it back. Everything else works without it.
 
 ## Changing it
 
@@ -24,7 +23,7 @@ The installed app needs a Claude API key, typed in Settings. It stays on the pho
 - Goal planner and the weekly calorie target (from weight, goal weight and goal date): `js/goals.js`. Water, creatine and streaks: `js/daily.js`. Workout animals and colors: `js/zoo.js`, and the moving photos on the Lift page: `js/beast.js`
 - Hours slept, calories burned, the day's deficit and the 90 day averages: `js/ring.js`
 - Automatic Apple Health and Oura sync (Claude version only, through a Google Calendar the iPhone writes to): `js/sync.js`
-- Paste box (top of the Food page): `js/paste.js`. Reads plain text with calories in it, no AI. Claude's own format, one line per food: `MEAL 2026-12-28 Dinner | Name | Brand | 900 cal 36p 95c 41f`. Date, meal and brand are optional.
+- Paste box (top of the Food page): `js/paste.js`. Reads plain text with calories in it, no AI. Claude's own format, one line per food: `MEAL 2026-12-28 Dinner | Name | Brand | 450 g | 900 cal 36p 95c 41f`. Date, meal, brand and grams are optional. Labels: `LABEL Name | Brand | 1 scoop | 30 g | 120 cal 24p 3c 1f | 1 fiber 2 sugar 130 sodium`.
 - Your own photos: `js/photo.js`. They are saved with your log and included in backups.
 - After any change run `node build-sw.mjs`, so phones pick up the new version
 - Tests: `sh tests/run.sh`

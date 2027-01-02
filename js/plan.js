@@ -1,6 +1,7 @@
 import { html, icon, act, sheet, closeAll, toast, $, $$, r0, r1, fmt, uid, dkey, dfmt, addDays } from './util.js';
 import { get, set, day, planDay, savePlan, settings } from './store.js';
-import { totals, openEatOut } from './food.js';
+import { totals } from './food.js';
+import { askMeal } from './ask.js';
 import { planFor, inOrder, zooOf, split, trained, monday, start, assign, missed, missCard } from './lift.js';
 import { face } from './zoo.js';
 import { library, mealOf, tintOf, photoOf, dish, logo, brandOf, mealTile, pickBrand, openMeal, logMeal, editMeal } from './meals.js';
@@ -44,9 +45,9 @@ function slotSheet(k, s) {
   if (!x) return pickMeal(k, s);
   const q = x.m && totals(x.m.items), done = x.m && isLogged(k, s, x.m);
   const d = sheet(title, html`${x.m ? html`<div class="show ${tintOf(x.m)}">${dish(x.m, 'fall')}</div><h3>${x.m.name}</h3><p class="soft">${fmt(q.k)} kcal, ${r0(q.p)} g protein, ${r0(q.c)} g carbs, ${r0(q.f)} g fat</p>` : html`<div class="show open">${logo(x.b, 'xl')}</div><h3>${x.b.name}</h3>`}
-    ${x.m ? k <= dkey() && !done ? html`<button class="btn" data-m="log">Log it</button>` : done ? html`<p class="good-line">${icon('check', 18)} Logged</p>` : '' : k <= dkey() ? html`<button class="btn" data-m="ai">${icon('spark', 18)} Estimate what you ate</button>` : ''}
+    ${x.m ? k <= dkey() && !done ? html`<button class="btn" data-m="log">Log it</button>` : done ? html`<p class="good-line">${icon('check', 18)} Logged</p>` : '' : k <= dkey() ? html`<button class="btn" data-m="ai">${icon('spark', 18)} Ask Claude for the macros</button>` : ''}
     <div class="row2"><button class="btn glass" data-m="swap">Swap</button>${x.m ? html`<button class="btn glass" data-m="open">Details</button>` : ''}<button class="btn red" data-m="x">Remove</button></div>`, { cls: 'small' });
-  d.addEventListener('click', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return; closeAll(); if (m === 'log') logMeal(x.m, k, s); if (m === 'ai') openEatOut(s, x.b); if (m === 'swap') pickMeal(k, s); if (m === 'open') openMeal(x.m.id, { slot: s, k }); if (m === 'x') { setSlot(k, s, null); render(); } });
+  d.addEventListener('click', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return; closeAll(); if (m === 'log') logMeal(x.m, k, s); if (m === 'ai') askMeal({ meal: s, brand: x.b, day: k }); if (m === 'swap') pickMeal(k, s); if (m === 'open') openMeal(x.m.id, { slot: s, k }); if (m === 'x') { setSlot(k, s, null); render(); } });
 }
 function pickMeal(k, s) {
   const all = library(), mine = all.filter(m => m.slot === s), rest = all.filter(m => m.slot !== s), eat = BRANDS.filter(b => b.kind === 'eat').slice(0, 14);

@@ -111,8 +111,8 @@ addEventListener('offline', owe);
 addEventListener('visibilitychange', () => document.hidden && flush());
 addEventListener('pagehide', flush);
 
-// The API key never goes into backups or the synced database.
-const PRIVATE = new Set(['apikey']);
+// Left over from older versions, which could hold an API key. Never exported or restored, and removed when the app opens.
+const PRIVATE = new Set(['apikey', 'usage', 'ask']);
 export const exportAll = () => JSON.stringify({ app: 'health-dept', v: 1, at: dkey(), data: Object.fromEntries([...mem].filter(([k]) => !PRIVATE.has(k))) });
 export function importAll(text) {
   const o = JSON.parse(text);
@@ -124,7 +124,7 @@ export function importAll(text) {
 const shard = (p, day) => `${p}-${day.slice(0, 7)}`;
 /** Drinks per day from the National Academies: about 3 L for men and 2.2 L for women, in whole and half bottles. */
 export const waterRec = () => get('body', {}).sex === 'f' ? 2250 : 3000;
-export const settings = () => { const o = get('settings', {}); return { kcal: 2400, protein: 180, carbs: 250, fat: 75, water: waterRec(), sleep: 8, rest: 120, bottle: 500, cre: 5, sync: false, unit: 'lb', model: 'claude-opus-5-6', targetsSet: false, ...o, water: o.water || waterRec() }; };
+export const settings = () => { const o = get('settings', {}); return { kcal: 2400, protein: 180, carbs: 250, fat: 75, water: waterRec(), sleep: 8, rest: 120, bottle: 500, cre: 5, sync: false, unit: 'lb', targetsSet: false, ...o, water: o.water || waterRec() }; };
 export const saveSettings = o => set('settings', { ...get('settings', {}), ...o });
 
 export const day = k => { const d = get(shard('log', k), {})[k]; return { items: d?.items || [], water: d?.water || 0, cre: d?.cre || 0 }; };
